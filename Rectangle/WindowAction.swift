@@ -219,9 +219,12 @@ enum WindowAction: Int, Codable {
     var excludedFromMenu: Bool {
         switch self {
         case .smallerWidth, .largerWidth, .topVerticalThird, .middleVerticalThird, .bottomVerticalThird, .topVerticalTwoThirds, .bottomVerticalTwoThirds,
-             .firstVerticalEighth, .secondVerticalEighth, .thirdVerticalEighth, .fourthVerticalEighth,
-             .fifthVerticalEighth, .sixthVerticalEighth, .seventhVerticalEighth, .lastVerticalEighth,
              .cycleStackedWindows, .cycleStackedWindowsBackward: return true
+        case .firstVerticalEighth, .secondVerticalEighth, .thirdVerticalEighth, .fourthVerticalEighth,
+             .fifthVerticalEighth, .sixthVerticalEighth, .seventhVerticalEighth, .lastVerticalEighth:
+            // Full-height eighths stay hidden unless a display is wide
+            // enough for 8 columns to be practical (e.g. 5K/40" ultrawide).
+            return !LargeDisplayDetection.isLargeDisplayAvailable
         default: return false
         }
     }
@@ -622,11 +625,11 @@ enum WindowAction: Int, Codable {
     var settingsDisplayName: String? {
         switch self {
         case .topLeftNinth:
-            return "Ninths (3x3)"
+            return String(localized: "Ninths (3×3)")
         case .topLeftTwelfth:
-            return "Twelfths (3x4)"
+            return String(localized: "Twelfths (4×3)")
         case .topLeftSixteenth:
-            return "Sixteenths (4x4)"
+            return String(localized: "Sixteenths (4×4)")
         default: return nil
         }
     }

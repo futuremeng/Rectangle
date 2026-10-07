@@ -234,6 +234,8 @@ class ShortcutsViewController: NSViewController {
     private var lastGroupToggleTime: TimeInterval = 0
     
     private var rootItems: [CategoryGroup] = []
+    private var moreGroupRef: CategoryGroup?
+    private var extraGroupRef: CategoryGroup?
     
     override func loadView() {
         setupGroups()
@@ -288,6 +290,17 @@ class ShortcutsViewController: NSViewController {
         for group in rootItems where !group.isCollapsible {
             outlineView.expandItem(group)
         }
+
+        // On a large display (e.g. 5K / 40" ultrawide) reveal the
+        // collapsed "⋯ → Extra" groups so eighths are immediately visible.
+        if LargeDisplayDetection.isLargeDisplayAvailable {
+            if let moreGroup = moreGroupRef {
+                outlineView.expandItem(moreGroup)
+            }
+            if let extraGroup = extraGroupRef {
+                outlineView.expandItem(extraGroup)
+            }
+        }
         
         subscribeToAllowAnyShortcutToggle()
     }
@@ -321,13 +334,20 @@ class ShortcutsViewController: NSViewController {
             ShortcutCategory(actions: [.largerWidth, .smallerWidth]),
             ShortcutCategory(actions: [.topVerticalThird, .middleVerticalThird, .bottomVerticalThird, .topVerticalTwoThirds, .bottomVerticalTwoThirds]),
             ShortcutCategory(actions: [.topLeftEighth, .topCenterLeftEighth, .topCenterRightEighth, .topRightEighth, .bottomLeftEighth, .bottomCenterLeftEighth, .bottomCenterRightEighth, .bottomRightEighth]),
+            ShortcutCategory(actions: [
+                .firstVerticalEighth, .secondVerticalEighth, .thirdVerticalEighth, .fourthVerticalEighth,
+                .fifthVerticalEighth, .sixthVerticalEighth, .seventhVerticalEighth, .lastVerticalEighth
+            ]),
             ShortcutCategory(actions: [.topLeftNinth, .topLeftTwelfth, .topLeftSixteenth])
         ]
         
-        let extraGroup = CategoryGroup(title: "Extra", categories: extraCategories, isCollapsible: true)
+        let extraGroup = CategoryGroup(title: String(localized: "Extra"), categories: extraCategories, isCollapsible: true)
         
         let standardGroup = CategoryGroup(title: "", categories: standardCategories, isCollapsible: false)
         let moreGroup = CategoryGroup(title: "⋯", categories: moreCategories, subGroups: [extraGroup], isCollapsible: true)
+        
+        self.moreGroupRef = moreGroup
+        self.extraGroupRef = extraGroup
         
         rootItems = [standardGroup, moreGroup]
     }

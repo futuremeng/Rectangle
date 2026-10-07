@@ -76,6 +76,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         addWindowActionMenuItems()
 
         NotificationCenter.default.addObserver(self, selector: #selector(rebuildMenu), name: .showAdditionalSizesInMenuChanged, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(rebuildMenu), name: NSApplication.didChangeScreenParametersNotification, object: nil)
 
         updaterController = SPUStandardUpdaterController(updaterDelegate: nil, userDriverDelegate: self)
         
@@ -369,7 +370,7 @@ extension AppDelegate: NSMenuDelegate {
         windowAction.postMenu()
     }
     
-    func addWindowActionMenuItems(showAdditional: Bool = Defaults.showAdditionalSizesInMenu.userEnabled,
+    func addWindowActionMenuItems(showAdditional: Bool = LargeDisplayDetection.showAdditionalSizes,
                                   showAllActions: Bool = Defaults.showAllActionsInMenu.userEnabled) {
         let additionalSizeCategories: Set<WindowActionCategory> = [.eighths, .ninths, .twelfths, .sixteenths, .tiling]
         let submenuOnlyWhenAdditional: Set<WindowActionCategory> = [.thirds, .size]
