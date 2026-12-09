@@ -48,6 +48,13 @@ final class SnapAreaViewModel {
         }
     }
     
+    var unsnapRestoreFromSizeChange: Bool {
+        didSet {
+            guard oldValue != unsnapRestoreFromSizeChange else { return }
+            Defaults.unsnapRestoreFromSizeChange.enabled = unsnapRestoreFromSizeChange
+        }
+    }
+    
     var hapticFeedback: Bool {
         didSet {
             guard oldValue != hapticFeedback else { return }
@@ -70,18 +77,42 @@ final class SnapAreaViewModel {
     
     var footprintBlur: Bool {
         didSet {
-            guard oldValue != footprintBlur else { return }
+            guard !reloadingDefaults, oldValue != footprintBlur else { return }
             Defaults.footprintBlur.enabled = footprintBlur
+            // Respect the user’s material choice when blur is disabled and enabled again.
+            if footprintBlur, #available(macOS 26, *), !Defaults.blurMaterial.hasSelection {
+                liquidGlassForBlurFootprint = true
+            } else {
+                Notification.Name.blurStyleChanged.post()
+            }
         }
     }
     
+    var liquidGlassForBlurFootprint: Bool {
+        didSet {
+            guard !reloadingDefaults, oldValue != liquidGlassForBlurFootprint else { return }
+            Defaults.blurMaterial.value = liquidGlassForBlurFootprint ? .liquidGlass : .standard
+            Notification.Name.blurStyleChanged.post()
+        }
+    }
+
     var blurAppearance: BlurAppearance {
         didSet {
-            guard oldValue != blurAppearance else { return }
+            guard !reloadingDefaults, oldValue != blurAppearance else { return }
             Defaults.blurAppearance.value = blurAppearance
+            Notification.Name.blurAppearanceChanged.post()
         }
     }
     
+    var snapBeforeReachingEdges: Bool {
+        didSet {
+            guard oldValue != snapBeforeReachingEdges else { return }
+            // Syncing an imported distance must not replace it with the toggle preset.
+            guard snapBeforeReachingEdges != (Defaults.snapBeforeReachingEdges.value > 0) else { return }
+            Defaults.snapBeforeReachingEdges.value = snapBeforeReachingEdges ? 20 : 0
+        }
+    }
+
     var preventMissionControlDragging: Bool {
         didSet {
             guard oldValue != preventMissionControlDragging else { return }
@@ -94,15 +125,21 @@ final class SnapAreaViewModel {
     // UI State
     var showMissionControlDragging: Bool
     var isPortraitConnected: Bool
-    
+    private(set) var reduceTransparency: Bool
+
     private var cancellables = Set<AnyCancellable>()
+    private var reloadingDefaults = false
     
     init() {
+        self.reduceTransparency = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
         self.windowSnapping = !Defaults.windowSnapping.userDisabled
         self.unsnapRestore = !Defaults.unsnapRestore.userDisabled
+        self.unsnapRestoreFromSizeChange = !Defaults.unsnapRestoreFromSizeChange.userDisabled
+        self.snapBeforeReachingEdges = Defaults.snapBeforeReachingEdges.value > 0
         self.hapticFeedback = Defaults.hapticFeedbackOnSnap.userEnabled
         self.animateFootprint = Defaults.footprintAnimationDurationMultiplier.value > 0
         self.footprintBlur = Defaults.footprintBlur.enabled
+        self.liquidGlassForBlurFootprint = Defaults.blurMaterial.value == .liquidGlass
         self.blurAppearance = Defaults.blurAppearance.value
         self.preventMissionControlDragging = Defaults.missionControlDragging.userDisabled
         self.showMissionControlDragging = Defaults.missionControlDragging.userModified
@@ -112,11 +149,16 @@ final class SnapAreaViewModel {
     }
     
     func syncDefaults() {
+        reloadingDefaults = true
+        defer { reloadingDefaults = false }
         self.windowSnapping = !Defaults.windowSnapping.userDisabled
         self.unsnapRestore = !Defaults.unsnapRestore.userDisabled
+        self.unsnapRestoreFromSizeChange = !Defaults.unsnapRestoreFromSizeChange.userDisabled
+        self.snapBeforeReachingEdges = Defaults.snapBeforeReachingEdges.value > 0
         self.hapticFeedback = Defaults.hapticFeedbackOnSnap.userEnabled
         self.animateFootprint = Defaults.footprintAnimationDurationMultiplier.value > 0
         self.footprintBlur = Defaults.footprintBlur.enabled
+        self.liquidGlassForBlurFootprint = Defaults.blurMaterial.value == .liquidGlass
         self.blurAppearance = Defaults.blurAppearance.value
         self.preventMissionControlDragging = Defaults.missionControlDragging.userDisabled
         self.showMissionControlDragging = Defaults.missionControlDragging.userModified
@@ -125,7 +167,14 @@ final class SnapAreaViewModel {
     
     private func setupNotificationObservers() {
         let center = NotificationCenter.default
-        
+
+        NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                self?.reduceTransparency = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+            }
+            .store(in: &cancellables)
+
         center.publisher(for: NSApplication.didChangeScreenParametersNotification)
             .sink { [weak self] _ in
                 self?.isPortraitConnected = NSScreen.portraitDisplayConnected
@@ -169,7 +218,7 @@ final class SnapAreaViewModel {
 
 struct SnapAreaSettingsView: View {
     @State private var viewModel = SnapAreaViewModel()
-    
+
     private var landscapeHeaderTitle: String {
         viewModel.isPortraitConnected ? String(localized: "Landscape Snap Areas") : String(localized: "Snap Areas")
     }
@@ -180,22 +229,33 @@ struct SnapAreaSettingsView: View {
             Section {
                 Toggle("Snap windows by dragging", isOn: $viewModel.windowSnapping)
                 Toggle("Restore window size when unsnapped", isOn: $viewModel.unsnapRestore)
+                Toggle("Also restore windows resized with Larger or Smaller", isOn: $viewModel.unsnapRestoreFromSizeChange)
+                    .disabled(!viewModel.unsnapRestore)
             }
             
             // Customization Options
             Section {
                 Toggle("Haptic feedback", isOn: $viewModel.hapticFeedback)
                 Toggle("Animate footprint", isOn: $viewModel.animateFootprint)
-                Toggle("Blur footprint", isOn: $viewModel.footprintBlur)
-                
-                if viewModel.footprintBlur {
-                    Picker("Blur appearance", selection: $viewModel.blurAppearance) {
-                        Text("Follow System").tag(BlurAppearance.system)
-                        Text("Light").tag(BlurAppearance.light)
-                        Text("Dark").tag(BlurAppearance.dark)
+                if !viewModel.reduceTransparency {
+                    Toggle("Blur footprint", isOn: $viewModel.footprintBlur)
+
+                    if viewModel.footprintBlur {
+                        if #available(macOS 26, *) {
+                            Toggle("Liquid Glass for Blur footprint", isOn: $viewModel.liquidGlassForBlurFootprint)
+                                .padding(.leading, 16)
+                                .accessibilityIdentifier("liquidGlassForBlurFootprint")
+                        }
+                        Picker("Blur appearance", selection: $viewModel.blurAppearance) {
+                            Text("Follow System").tag(BlurAppearance.system)
+                            Text("Light").tag(BlurAppearance.light)
+                            Text("Dark").tag(BlurAppearance.dark)
+                        }
                     }
                 }
                 
+                Toggle("Snap before reaching screen edges", isOn: $viewModel.snapBeforeReachingEdges)
+
                 if viewModel.showMissionControlDragging {
                     Toggle("Prevent Mission Control from triggering while dragging", isOn: $viewModel.preventMissionControlDragging)
                 }
@@ -226,6 +286,9 @@ struct SnapAreaSettingsView: View {
         .frame(width: 500)
         .animation(.easeInOut(duration: 0.2), value: viewModel.footprintBlur)
         .animation(.easeInOut(duration: 0.2), value: viewModel.isPortraitConnected)
+        .onChange(of: viewModel.reduceTransparency) { _, _ in
+            Notification.Name.snapAreaSettingsNeedsResize.post()
+        }
         .onChange(of: viewModel.isPortraitConnected) { oldValue, isConnected in
             Notification.Name.snapAreaSettingsNeedsResize.post(object:isConnected)
         }

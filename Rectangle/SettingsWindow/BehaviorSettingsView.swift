@@ -78,13 +78,16 @@ struct BehaviorSettingsView: View {
                         
                         HStack(spacing: 12) {
                             Text("Cyclic corner shortcuts expand")
+                                .lineLimit(1)
+                                .fixedSize()
                             Spacer()
-                            Picker("", selection: $viewModel.cornerCycleExpansionAxis) {
-                                Text("horizontally").tag(CornerCycleExpansionAxis.horizontal)
-                                Text("vertically").tag(CornerCycleExpansionAxis.vertical)
+                            Picker("", selection: $viewModel.cornerCycleExpansionMode) {
+                                Text("horizontally").tag(CornerCycleExpansionMode.horizontal)
+                                Text("vertically").tag(CornerCycleExpansionMode.vertical)
+                                Text("based on display orientation").tag(CornerCycleExpansionMode.displayOrientation)
                             }
-                            .pickerStyle(.radioGroup)
-                            .horizontalRadioGroupLayout()
+                            .pickerStyle(.menu)
+                            .labelsHidden()
                         }
                         
                         if viewModel.showCooperativeCornerResize {
@@ -126,10 +129,6 @@ struct BehaviorSettingsView: View {
                 CustomDisclosureGroup {
                     VStack(alignment: .leading, spacing: 12) {
                         Divider()
-                        if viewModel.showCursorScreenDetection {
-                            Toggle("Use cursor screen detection", isOn: $viewModel.useCursorScreenDetection)
-                        }
-                        
                         Toggle("Double-click window title bar to maximize/restore", isOn: $viewModel.doubleClickTitleBar)
                         Toggle("Repeated maximize restores the previous size and position", isOn: $viewModel.repeatedMaximizeRestoresPrevious)
 
@@ -152,6 +151,12 @@ struct BehaviorSettingsView: View {
                 CustomDisclosureGroup {
                     VStack(alignment: .leading, spacing: 12) {
                         Divider()
+                        VStack(alignment: .leading, spacing: 2) {
+                            Toggle("Move window to display where cursor is", isOn: $viewModel.useCursorScreenDetection)
+                            Text("Commands use the display containing the cursor instead of the window.")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
                         Toggle("Move cursor along with window across displays", isOn: $viewModel.moveCursorAcrossDisplays)
                         Toggle("Preserve maximize state when moving across displays", isOn: $viewModel.autoMaximize)
                         VStack(alignment: .leading, spacing: 2) {
@@ -196,7 +201,8 @@ struct BehaviorSettingsView: View {
                         HStack {
                             Text("Toggle window list")
                             Spacer()
-                            MASShortcutViewRepresentable(defaultsKey: StackBadgeManager.toggleDefaultsKey, validator: nil)
+                            MASShortcutViewRepresentable(defaultsKey: StackBadgeManager.toggleDefaultsKey, validator: nil,
+                                                         recordingObserver: viewModel.shortcutRecordingObserver)
                                 .frame(width: 160, height: 24)
                         }
                         Divider()
@@ -313,8 +319,8 @@ struct BehaviorSettingsView: View {
                                     Text("Todo side")
                                     Spacer()
                                     Picker("", selection: $viewModel.todoSidebarSide) {
-                                        Text("Left").tag(TodoSidebarSide.left)
-                                        Text("Right").tag(TodoSidebarSide.right)
+                                        Text(TodoSidebarSide.left.title).tag(TodoSidebarSide.left)
+                                        Text(TodoSidebarSide.right.title).tag(TodoSidebarSide.right)
                                     }
                                     .frame(width: 90)
                                 }
@@ -324,7 +330,8 @@ struct BehaviorSettingsView: View {
                                     Spacer()
                                     MASShortcutViewRepresentable(
                                         defaultsKey: TodoManager.toggleDefaultsKey,
-                                        validator: TodoShortcutValidator(defaultsKey: TodoManager.toggleDefaultsKey)
+                                        validator: TodoShortcutValidator(defaultsKey: TodoManager.toggleDefaultsKey),
+                                        recordingObserver: viewModel.shortcutRecordingObserver
                                     )
                                     .frame(width: 130, height: 22)
                                 }
@@ -334,7 +341,8 @@ struct BehaviorSettingsView: View {
                                     Spacer()
                                     MASShortcutViewRepresentable(
                                         defaultsKey: TodoManager.reflowDefaultsKey,
-                                        validator: TodoShortcutValidator(defaultsKey: TodoManager.reflowDefaultsKey)
+                                        validator: TodoShortcutValidator(defaultsKey: TodoManager.reflowDefaultsKey),
+                                        recordingObserver: viewModel.shortcutRecordingObserver
                                     )
                                     .frame(width: 130, height: 22)
                                 }
@@ -414,6 +422,12 @@ struct BehaviorSettingsView: View {
                                     .foregroundColor(.secondary)
                             }
                         }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Toggle("Mouse button shortcuts act on the window under the pointer", isOn: $viewModel.mouseButtonShortcutsUseWindowUnderCursor)
+                            Text("Keyboard shortcuts always act on the focused window")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
                         if viewModel.showCombinedDisplayMode {
                             VStack(alignment: .leading, spacing: 2) {
                                 Toggle("Treat multiple displays as one", isOn: $viewModel.combinedDisplayMode)
@@ -442,7 +456,8 @@ struct BehaviorSettingsView: View {
         MASShortcutViewRepresentable(
             defaultsKey: action.name,
             validator: viewModel.allowAnyShortcut ? PassthroughShortcutValidator() : MASShortcutValidator(),
-            recordingObserver: viewModel.shortcutRecordingObserver
+            recordingObserver: viewModel.shortcutRecordingObserver,
+            recordsMouseButtons: true
         )
         .frame(width: 160, height: 24)
     }

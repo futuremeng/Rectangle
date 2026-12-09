@@ -15,9 +15,9 @@ final class BehaviorSettingsViewModel {
     }
     
     var selectedCycleSizes: Set<CycleSize> = []
-    var cornerCycleExpansionAxis: CornerCycleExpansionAxis {
+    var cornerCycleExpansionMode: CornerCycleExpansionMode {
         didSet {
-            Defaults.cornerCycleExpansionAxis.value = cornerCycleExpansionAxis
+            Defaults.cornerCycleExpansionAxis.value = cornerCycleExpansionMode
         }
     }
     
@@ -170,6 +170,9 @@ final class BehaviorSettingsViewModel {
     var halvesPreserveOtherAxisSize: Bool {
         didSet { Defaults.halvesPreserveOtherAxisSize.enabled = halvesPreserveOtherAxisSize }
     }
+    var mouseButtonShortcutsUseWindowUnderCursor: Bool {
+        didSet { Defaults.mouseButtonShortcutsUseWindowUnderCursor.enabled = mouseButtonShortcutsUseWindowUnderCursor }
+    }
     
     // Preset Selection States
     var selectedHSplitPreset: CycleSize?
@@ -185,7 +188,6 @@ final class BehaviorSettingsViewModel {
     
     // MARK: - UI Conditional Flags
     var showCooperativeCornerResize: Bool { Defaults.cooperativeCornerResize.enabled }
-    var showCursorScreenDetection: Bool { Defaults.useCursorScreenDetection.enabled }
     var showCombinedDisplayMode: Bool { !NSScreen.screensHaveSeparateSpaces }
     var stageCapable: Bool { StageUtil.stageCapable }
     
@@ -197,7 +199,7 @@ final class BehaviorSettingsViewModel {
         self.subsequentExecutionMode = Defaults.subsequentExecutionMode.value
         let isCycleChanged = Defaults.cycleSizesIsChanged.enabled
         self.selectedCycleSizes = isCycleChanged ? Defaults.selectedCycleSizes.value : CycleSize.defaultSizes
-        self.cornerCycleExpansionAxis = Defaults.cornerCycleExpansionAxis.value
+        self.cornerCycleExpansionMode = Defaults.cornerCycleExpansionAxis.value
         self.cooperativeCornerResize = Defaults.cooperativeCornerResize.enabled
         
         self.gapSize = Double(Defaults.gapSize.value)
@@ -233,6 +235,7 @@ final class BehaviorSettingsViewModel {
         self.horizontalSplitRatio = hRatio
         self.verticalSplitRatio = vRatio
         self.halvesPreserveOtherAxisSize = Defaults.halvesPreserveOtherAxisSize.enabled
+        self.mouseButtonShortcutsUseWindowUnderCursor = Defaults.mouseButtonShortcutsUseWindowUnderCursor.enabled
         
         self.selectedHSplitPreset = CycleSize.matching(percentValue: hRatio)
         self.selectedVSplitPreset = CycleSize.matching(percentValue: vRatio)
@@ -260,7 +263,7 @@ final class BehaviorSettingsViewModel {
         self.subsequentExecutionMode = Defaults.subsequentExecutionMode.value
         let isCycleChanged = Defaults.cycleSizesIsChanged.enabled
         self.selectedCycleSizes = isCycleChanged ? Defaults.selectedCycleSizes.value : CycleSize.defaultSizes
-        self.cornerCycleExpansionAxis = Defaults.cornerCycleExpansionAxis.value
+        self.cornerCycleExpansionMode = Defaults.cornerCycleExpansionAxis.value
         self.cooperativeCornerResize = Defaults.cooperativeCornerResize.enabled
         
         self.gapSize = Double(Defaults.gapSize.value)
@@ -297,6 +300,7 @@ final class BehaviorSettingsViewModel {
         self.horizontalSplitRatio = hRatio
         self.verticalSplitRatio = vRatio
         self.halvesPreserveOtherAxisSize = Defaults.halvesPreserveOtherAxisSize.enabled
+        self.mouseButtonShortcutsUseWindowUnderCursor = Defaults.mouseButtonShortcutsUseWindowUnderCursor.enabled
         
         self.selectedHSplitPreset = CycleSize.matching(percentValue: hRatio)
         self.selectedVSplitPreset = CycleSize.matching(percentValue: vRatio)
