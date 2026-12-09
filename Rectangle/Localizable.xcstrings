@@ -28771,6 +28771,29 @@
         }
       }
     },
+    "Puts windows back on their displays when the displays wake from sleep or a display reconnects": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puts windows back on their displays when the displays wake from sleep or a display reconnects"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示器从睡眠唤醒或有显示器重新连接时，把窗口放回原来的屏幕上"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示器從睡眠喚醒或有顯示器重新連接時，把視窗放回原來的螢幕上"
+          }
+        }
+      }
+    },
     "Quit Rectangle": {
       "extractionState": "manual",
       "localizations": {
@@ -31475,6 +31498,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "回復預設快捷鍵"
+          }
+        }
+      }
+    },
+    "Restore window layout after displays reconnect": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore window layout after displays reconnect"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示器重连后恢复窗口布局"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示器重連後恢復視窗佈局"
           }
         }
       }

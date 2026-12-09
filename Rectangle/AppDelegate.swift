@@ -26,6 +26,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var titleBarManager: TitleBarManager!
     private var greenButtonManager: GreenButtonManager!
     private var newWindowActionManager: NewWindowActionManager!
+    private var windowLayoutGuard: WindowLayoutGuard!
     
     private var settingsWindowController: NSWindowController?
     
@@ -152,6 +153,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func accessibilityTrusted() {
         self.windowCalculationFactory = WindowCalculationFactory()
         self.windowManager = WindowManager()
+        self.windowLayoutGuard = WindowLayoutGuard()
         self.shortcutManager = ShortcutManager(windowManager: windowManager)
         self.applicationToggle = ApplicationToggle(shortcutManager: shortcutManager)
         self.snappingManager = SnappingManager()

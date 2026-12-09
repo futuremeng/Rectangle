@@ -61,6 +61,7 @@ class Defaults {
     static let showAdditionalSizesInMenu = OptionalBoolDefault(key: "showAdditionalSizesInMenu")
     static let extraSizesOnLargeDisplays = OptionalBoolDefault(key: "extraSizesOnLargeDisplays")
     static let extraSizesMinPixelWidth = IntDefault(key: "extraSizesMinPixelWidth", defaultValue: 5120)
+    static let guardWindowLayout = OptionalBoolDefault(key: "guardWindowLayout")
     static var SUHasLaunchedBefore: Bool { UserDefaults.standard.bool(forKey: "SUHasLaunchedBefore") }
     static let footprintAlpha = DoubleDefault(key: "footprintAlpha")
     static var effectiveFootprintAlpha: Double {
@@ -195,6 +196,7 @@ class Defaults {
         showAdditionalSizesInMenu,
         extraSizesOnLargeDisplays,
         extraSizesMinPixelWidth,
+        guardWindowLayout,
         footprintAlpha,
         footprintBorderWidth,
         footprintFade,

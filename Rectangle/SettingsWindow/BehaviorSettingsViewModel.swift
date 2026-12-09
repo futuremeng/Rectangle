@@ -140,6 +140,9 @@ final class BehaviorSettingsViewModel {
             Notification.Name.showAdditionalSizesInMenuChanged.post()
         }
     }
+    var guardWindowLayout: Bool {
+        didSet { Defaults.guardWindowLayout.enabled = guardWindowLayout }
+    }
     var cyclingOverlapOffset: Bool {
         didSet { Defaults.cyclingOverlapOffset.enabled = cyclingOverlapOffset }
     }
@@ -229,6 +232,7 @@ final class BehaviorSettingsViewModel {
         self.showAdditionalSizesInMenu = Defaults.showAdditionalSizesInMenu.userEnabled
         self.extraSizesOnLargeDisplays = Defaults.extraSizesOnLargeDisplays.enabled ?? true
         self.extraSizesMinPixelWidth = Defaults.extraSizesMinPixelWidth.value
+        self.guardWindowLayout = Defaults.guardWindowLayout.enabled ?? true
         self.cyclingOverlapOffset = Defaults.cyclingOverlapOffset.userEnabled
         self.stackBadge = Defaults.stackBadge.userEnabled
         self.stackSameSizeOnly = Defaults.stackSameSizeOnly.userEnabled
@@ -293,6 +297,7 @@ final class BehaviorSettingsViewModel {
         self.showAdditionalSizesInMenu = Defaults.showAdditionalSizesInMenu.userEnabled
         self.extraSizesOnLargeDisplays = Defaults.extraSizesOnLargeDisplays.enabled ?? true
         self.extraSizesMinPixelWidth = Defaults.extraSizesMinPixelWidth.value
+        self.guardWindowLayout = Defaults.guardWindowLayout.enabled ?? true
         self.cyclingOverlapOffset = Defaults.cyclingOverlapOffset.userEnabled
         self.stackBadge = Defaults.stackBadge.userEnabled
         self.stackSameSizeOnly = Defaults.stackSameSizeOnly.userEnabled

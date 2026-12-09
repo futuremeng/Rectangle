@@ -423,6 +423,12 @@ struct BehaviorSettingsView: View {
                             }
                         }
                         VStack(alignment: .leading, spacing: 2) {
+                            Toggle("Restore window layout after displays reconnect", isOn: $viewModel.guardWindowLayout)
+                            Text("Puts windows back on their displays when the displays wake from sleep or a display reconnects")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
                             Toggle("Mouse button shortcuts act on the window under the pointer", isOn: $viewModel.mouseButtonShortcutsUseWindowUnderCursor)
                             Text("Keyboard shortcuts always act on the focused window")
                                 .font(.caption)
