@@ -3,15 +3,15 @@
 
 import Cocoa
 
-/// Remembers where every on-screen window sits when the displays sleep or a
-/// display disappears from the configuration, and puts the windows back once
-/// the display configuration settles again.
+
+/// Remembers where every on-screen window sits on demand and puts drifted
+/// windows back on their original displays later.
 ///
-/// macOS only does its best to relocate windows when a disconnected display
-/// reconnects. Some connectors (an HDMI monitor entering power-save while the
-/// displays sleep, for example) drop the link entirely, leaving the windows
-/// behind on the remaining displays. This guard snapshots the layout before
-/// that happens and restores it afterward.
+/// Use "Remember Window Layout" before sleeping the displays and "Restore
+/// Window Layout" after they come back. macOS only does its best to relocate
+/// windows when a disconnected display (an HDMI monitor entering power-save,
+/// for example) reconnects; this guard keeps a manual safety net instead of
+/// guessing when displays sleep and wake.
 final class WindowLayoutGuard {
 
     /// A lightweight description of where a window currently is. Used for
@@ -30,10 +30,8 @@ final class WindowLayoutGuard {
         }
 
         init(from element: AccessibilityElement) {
-            windowId = element.windowId
-            pid = element.pid ?? 0
-            title = element.title
-            frame = element.frame
+            self.init(windowId: element.windowId, pid: element.pid ?? 0,
+                      title: element.title, frame: element.frame)
         }
     }
 
@@ -46,56 +44,25 @@ final class WindowLayoutGuard {
         var frame: CGRect
     }
 
-    /// Delay after a wake or configuration change before restoring. Gives
-    /// macOS time to finish its own relocation work and HDMI links time to
-    /// re-establish before we move anything.
-    static let restoreDelaySeconds: TimeInterval = 2.0
     /// Two frames count as "already in place" when every edge is within this
     /// many points.
     static let frameTolerance: CGFloat = 2.0
 
     private var saved: [SavedWindowLayout] = []
-    private var restoreWorkItem: DispatchWorkItem?
 
-    init() {
-        let workspaceCenter = NSWorkspace.shared.notificationCenter
-        workspaceCenter.addObserver(self, selector: #selector(screensDidSleep),
-                                    name: NSWorkspace.screensDidSleepNotification, object: nil)
-        workspaceCenter.addObserver(self, selector: #selector(screensDidWake),
-                                    name: NSWorkspace.screensDidWakeNotification, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(screenParametersDidChange),
-                                               name: NSApplication.didChangeScreenParametersNotification, object: nil)
-    }
+    var hasSavedLayout: Bool { !saved.isEmpty }
 
-    // MARK: - Observation
+    /// When the user last clicked "Remember Window Layout", for the menu
+    /// timestamp. Nil once no layout is remembered anymore.
+    private(set) var rememberedAt: Date?
 
-    @objc private func screensDidSleep() {
-        guard Defaults.guardWindowLayout.enabled ?? true else { return }
-        takeSnapshot()
-    }
+    // MARK: - Menu actions
 
-    @objc private func screensDidWake() {
-        scheduleRestore()
-    }
-
-    @objc private func screenParametersDidChange() {
-        guard Defaults.guardWindowLayout.enabled ?? true else { return }
-        if saved.isEmpty {
-            // The change may already have moved windows by the time this
-            // fires (for example a monitor switched off at its own power
-            // button). Snapshot best-effort; a snapshot taken earlier by
-            // screensDidSleep is preferred and kept.
-            takeSnapshot()
-        } else {
-            scheduleRestore()
-        }
-    }
-
-    // MARK: - Snapshot
-
-    private func takeSnapshot() {
+    /// Records the current position of every on-screen window, replacing any
+    /// previous snapshot. Call before putting the displays to sleep.
+    func remember() {
         let screenDetection = ScreenDetection()
-        saved = AccessibilityElement.getAllWindowElements().compactMap { element in
+        saved = AccessibilityElement.getAllWindowElements().compactMap { element -> SavedWindowLayout? in
             guard let windowId = element.windowId,
                   let pid = element.pid,
                   !element.frame.isNull,
@@ -103,34 +70,34 @@ final class WindowLayoutGuard {
             return SavedWindowLayout(windowId: windowId, pid: pid, title: element.title,
                                      screenName: screen.localizedName, frame: element.frame)
         }
+        NSLog("Rectangle guard: remember \(saved.count) windows")
+        rememberedAt = saved.isEmpty ? nil : Date()
     }
 
-    // MARK: - Restore
-
-    private func scheduleRestore() {
-        restoreWorkItem?.cancel()
-        let workItem = DispatchWorkItem { [weak self] in self?.restore() }
-        restoreWorkItem = workItem
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.restoreDelaySeconds, execute: workItem)
-    }
-
-    private func restore() {
-        guard !saved.isEmpty else { return }
+    /// Puts remembered windows back on their displays: the display must be
+    /// available, the window must still exist, and it must not already be
+    /// within tolerance of its saved frame. Windows on displays that are
+    /// still missing stay remembered for a later attempt.
+    func restore() {
+        guard hasSavedLayout else {
+            NSLog("Rectangle guard: restore nothing remembered")
+            return
+        }
         let elements = AccessibilityElement.getAllWindowElements()
         let current = elements.map { CurrentWindowFrame(from: $0) }
         let availableScreens = Set(NSScreen.screens.map(\.localizedName))
         let plan = Self.planRestore(saved: saved, current: current, availableScreens: availableScreens)
+        NSLog("Rectangle guard: restore \(plan.count) of \(saved.count) saved, screens: \(availableScreens.sorted().joined(separator: ","))")
 
         for entry in plan {
             guard let element = elements.first(where: { Self.matches($0, with: entry) }),
                   let screen = NSScreen.screens.first(where: { $0.localizedName == entry.screenName }) else { continue }
+            NSLog("Rectangle guard: restoring pid \(entry.pid) title \(entry.title ?? "") to \(entry.screenName)")
             element.setFrame(Self.constrained(entry.frame, to: screen.adjustedVisibleFrame().screenFlipped))
         }
 
-        // Entries whose display is present are handled (restored or already
-        // in place) and dropped. Entries whose display is still missing stay
-        // around until it comes back.
         saved = saved.filter { !availableScreens.contains($0.screenName) }
+        if saved.isEmpty { rememberedAt = nil }
     }
 
     // MARK: - Pure plan logic
